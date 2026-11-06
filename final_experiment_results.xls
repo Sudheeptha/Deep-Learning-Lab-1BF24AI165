@@ -1,0 +1,7 @@
+Experiment,Training Accuracy,Validation Accuracy
+Plain MLP,93.2,81.65
+Dropout,83.2,80.7
+L2 Regularization,88.4,81.3
+Data Augmentation,69.7,73.75
+Early Stopping,92.7,82.2
+Residual MLP,89.2,81.45
