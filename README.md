@@ -7,7 +7,7 @@
 ---
 
 ## Repository Overview
-This repository contains my comprehensive Deep Learning Self-Learning Lab Programs (`Program_01.ipynb` and `DEL_2.ipynb`) developed as part of the Continuous Evaluation coursework. Implemented in Python using PyTorch, NumPy, and the Hugging Face ecosystem, these notebooks progress from foundational neural network optimization and regularization on grayscale clothing images to spatial convolution mechanics from scratch and Convolutional Neural Networks (CNNs) on multi-channel color imagery.
+This repository contains my comprehensive Deep Learning Self-Learning Lab Programs (`Program_01.ipynb`, `DEL_2.ipynb`, and `DEL_3.ipynb`) developed as part of the Continuous Evaluation coursework. Implemented in Python using PyTorch, Torchvision, NumPy, and the Hugging Face ecosystem, these notebooks progress from foundational neural network optimization and regularization on grayscale clothing images to spatial convolution mechanics from scratch, Convolutional Neural Networks (CNNs), residual skip connections, transfer learning with pretrained lightweight architectures, and visual model explainability via Grad-CAM.
 
 ---
 
@@ -24,6 +24,7 @@ This repository contains my comprehensive Deep Learning Self-Learning Lab Progra
 ## Repository Structure
 - `Program_01.ipynb` — Lab Program 1: Gradient Descent, Optimizers, Regularization & Residual MLP
 - `DEL_2.ipynb` — Lab Program 2: Hugging Face Hub, NumPy Conv/Pool & CIFAR-10 CNN
+- `DEL_3.ipynb` — Lab Program 3: Residual CNN, Data Augmentation, Transfer Learning (`MobileNetV3-Small`), Feature Maps & Grad-CAM
 - `README.md` — Comprehensive documentation for all continuous evaluation programs
 - `.gitignore` — Excludes bulky datasets (`data/`) and Jupyter checkpoints
 
@@ -47,10 +48,10 @@ This program investigates the core mechanics of training deep neural networks us
 3. **Mini-Batch Gradient Descent:** Balances computational vectorization and gradient stability by updating parameters on small fixed-size subsets (mini-batches) of the data.
 4. **Multilayer Perceptron (MLP):** Constructs a fully connected feedforward neural network with non-linear activation functions to learn hierarchical feature representations from flattened pixel vectors.
 5. **Comparison of Optimization Algorithms:**
-   - **Vanilla SGD:** Standard first-order gradient updates with a fixed learning rate.
-   - **SGD with Momentum:** Accelerates convergence along consistent gradient directions and dampens oscillations using an exponentially decaying moving average of past gradients.
-   - **RMSprop:** Adapts the learning rate per parameter by dividing gradients by a running average of their recent magnitudes.
-   - **Adam (Adaptive Moment Estimation):** Combines first-moment (momentum) and second-moment (RMSprop) adaptive estimates with bias correction for rapid convergence.
+  - **Vanilla SGD:** Standard first-order gradient updates with a fixed learning rate.
+  - **SGD with Momentum:** Accelerates convergence along consistent gradient directions and dampens oscillations using an exponentially decaying moving average of past gradients.
+  - **RMSprop:** Adapts the learning rate per parameter by dividing gradients by a running average of their recent magnitudes.
+  - **Adam (Adaptive Moment Estimation):** Combines first-moment (momentum) and second-moment (RMSprop) adaptive estimates with bias correction for rapid convergence.
 6. **Learning-Rate Scheduling:** Dynamically decays the learning rate across training epochs to allow large exploratory steps early in training and fine-grained convergence near minima.
 7. **Overfitting Investigation:** Analyzes the divergence between training loss/accuracy and validation loss/accuracy when model capacity exceeds dataset complexity.
 8. **Dropout Regularization:** Randomly deactivates a fraction of neurons during each forward pass to prevent feature co-adaptation and improve generalization.
@@ -88,27 +89,27 @@ This program bridges modern open-source AI tooling with low-level computer visio
 
 ## 3. Detailed Experiments & Modules Covered
 1. **Hugging Face Hub, Dataset Loading & Model Cards:**
-   - **Hugging Face Hub Architecture:** Explores how pre-trained models, datasets, and evaluation artifacts are hosted, versioned, and shared across the ML community.
-   - **Programmatic Dataset Loading (`datasets`):** Uses `load_dataset("uoft-cs/cifar10")` to fetch Apache Arrow-backed datasets, inspect split structures (`train`, `test`), and extract class label mappings.
-   - **Model Card Inspection (`huggingface_hub`):** Uses `ModelCard.load("google/vit-base-patch16-224")` to parse structured YAML metadata (tags, license, training datasets) alongside documentation covering architecture design, intended uses, biases, and limitations.
+  - **Hugging Face Hub Architecture:** Explores how pre-trained models, datasets, and evaluation artifacts are hosted, versioned, and shared across the ML community.
+  - **Programmatic Dataset Loading (`datasets`):** Uses `load_dataset("uoft-cs/cifar10")` to fetch Apache Arrow-backed datasets, inspect split structures (`train`, `test`), and extract class label mappings.
+  - **Model Card Inspection (`huggingface_hub`):** Uses `ModelCard.load("google/vit-base-patch16-224")` to parse structured YAML metadata (tags, license, training datasets) alongside documentation covering architecture design, intended uses, biases, and limitations.
 2. **2D Convolution from Scratch using NumPy (`conv2d_numpy`):**
-   - Implements zero-padding around 2D spatial matrices using `np.pad`.
-   - Performs sliding-window element-wise multiplication and summation across input patches using a 3x3 vertical edge-detection kernel.
+  - Implements zero-padding around 2D spatial matrices using `np.pad`.
+  - Performs sliding-window element-wise multiplication and summation across input patches using a 3x3 vertical edge-detection kernel.
 3. **2D Max-Pooling from Scratch using NumPy (`maxpool2d_numpy`):**
-   - Implements spatial downsampling by extracting maximum activation values over non-overlapping 2x2 windows (`pool_size=2, stride=2`), reducing spatial dimensionality while preserving dominant features.
+  - Implements spatial downsampling by extracting maximum activation values over non-overlapping 2x2 windows (`pool_size=2, stride=2`), reducing spatial dimensionality while preserving dominant features.
 4. **Exploration of Kernel Size, Stride & Padding:**
-   - Verifies spatial output dimension behavior governed by `H_out = floor((H + 2P - K) / S) + 1`:
-   - **Experiment 1 – Valid Padding (`K=3, S=1, P=0`):** Reduces a 5x5 input to a 3x3 output feature map.
-   - **Experiment 2 – Same Padding (`K=3, S=1, P=1`):** Preserves the exact 5x5 spatial resolution of the input.
-   - **Experiment 3 – Strided Convolution (`K=3, S=2, P=1`):** Downsamples the 5x5 input directly to 3x3 via stride-2 stepping.
-   - **Experiment 4 – Max Pooling (`2x2, S=2`):** Compresses a 5x5 activation map down to 2x2.
+  - Verifies spatial output dimension behavior governed by `H_out = floor((H + 2P - K) / S) + 1`:
+  - **Experiment 1 – Valid Padding (`K=3, S=1, P=0`):** Reduces a 5x5 input to a 3x3 output feature map.
+  - **Experiment 2 – Same Padding (`K=3, S=1, P=1`):** Preserves the exact 5x5 spatial resolution of the input.
+  - **Experiment 3 – Strided Convolution (`K=3, S=2, P=1`):** Downsamples the 5x5 input directly to 3x3 via stride-2 stepping.
+  - **Experiment 4 – Max Pooling (`2x2, S=2`):** Compresses a 5x5 activation map down to 2x2.
 5. **Basic CNN for CIFAR-10 Classification (PyTorch):**
-   - **Preprocessing Pipeline:** Converts PIL images to PyTorch tensors (`transforms.ToTensor()`) and normalizes RGB channels (`mean=(0.5, 0.5, 0.5)`, `std=(0.5, 0.5, 0.5)`).
-   - **Network Architecture (`BasicCNN`):**
-     - **Conv Block 1:** `Conv2d(3 -> 32, kernel_size=3, padding=1)` -> `ReLU` -> `MaxPool2d(2, 2)` (Output: 32x16x16)
-     - **Conv Block 2:** `Conv2d(32 -> 64, kernel_size=3, padding=1)` -> `ReLU` -> `MaxPool2d(2, 2)` (Output: 64x8x8)
-     - **Classifier Head:** `Flatten()` -> `Linear(4096 -> 256)` -> `ReLU` -> `Dropout(0.3)` -> `Linear(256 -> 10)`
-   - **Training & Results:** Trained for 5 epochs with Cross-Entropy Loss and Adam (`lr=0.001`), steadily reducing loss from `1.3567` to `0.6497` and achieving **`72.40%` test accuracy** across all 10,000 test images, visualized via a training loss curve.
+  - **Preprocessing Pipeline:** Converts PIL images to PyTorch tensors (`transforms.ToTensor()`) and normalizes RGB channels (`mean=(0.5, 0.5, 0.5)`, `std=(0.5, 0.5, 0.5)`).
+  - **Network Architecture (`BasicCNN`):**
+    - **Conv Block 1:** `Conv2d(3 -> 32, kernel_size=3, padding=1)` -> `ReLU` -> `MaxPool2d(2, 2)` (Output: 32x16x16)
+    - **Conv Block 2:** `Conv2d(32 -> 64, kernel_size=3, padding=1)` -> `ReLU` -> `MaxPool2d(2, 2)` (Output: 64x8x8)
+    - **Classifier Head:** `Flatten()` -> `Linear(4096 -> 256)` -> `ReLU` -> `Dropout(0.3)` -> `Linear(256 -> 10)`
+  - **Training & Results:** Trained for 5 epochs with Cross-Entropy Loss and Adam (`lr=0.001`), steadily reducing loss from `1.3567` to `0.6497` and achieving **`72.40%` test accuracy** across all 10,000 test images, visualized via a training loss curve.
 
 ## 4. Execution Instructions
 1. Clone or download this repository.
@@ -121,6 +122,45 @@ This program bridges modern open-source AI tooling with low-level computer visio
 - Master the mathematical and algorithmic foundations of 2D convolution and max-pooling by implementing them from first principles in NumPy.
 - Predict and verify how kernel size, stride, and padding alter feature map dimensions.
 - Architect, train, regularize, and evaluate an end-to-end Convolutional Neural Network in PyTorch for multi-class RGB image classification.
+
+---
+
+# Deep Learning Lab – Program 3 (`DEL_3.ipynb`)
+
+## 1. Overview
+This program explores modern convolutional architecture design, transfer learning strategies, and visual model interpretability in **PyTorch**. First, it implements **Residual Connections** (`y = F(x) + x`) with **Batch Normalization** and **Data Augmentation** to compare a **Plain CNN** against an identically deep **Residual CNN** on **CIFAR-10**. Second, it leverages a pretrained lightweight convolutional network (**`MobileNetV3-Small`**) to compare **Frozen Feature Extraction** against **Partial Fine-Tuning** on a CIFAR-10 subset. Finally, it visualizes intermediate **CNN Feature Maps** and generates **Grad-CAM (Gradient-weighted Class Activation Mapping)** heatmaps to explain model predictions.
+
+## 2. Dataset Details
+- **Dataset:** CIFAR-10 (Full dataset for Plain vs. Residual CNN; 5,000-image training subset & 1,000-image test subset resized to `128x128` for MobileNetV3-Small transfer learning)
+- **Classes:** `plane`, `car`, `bird`, `cat`, `deer`, `dog`, `frog`, `horse`, `ship`, `truck`
+- **Hardware Target:** Automatically detects and utilizes NVIDIA CUDA GPU (`cuda`) when available, falling back seamlessly to CPU.
+
+## 3. Detailed Experiments & Modules Covered
+1. **Data Augmentation & Batch Normalization Pipeline:**
+  - Applies random spatial cropping (`RandomCrop(32, padding=4)`), horizontal flipping (`RandomHorizontalFlip`), and photometric jittering (`ColorJitter`) alongside channel-wise CIFAR-10 normalization (`mean=(0.4914, 0.4822, 0.4465)`, `std=(0.2470, 0.2435, 0.2616)`).
+  - Incorporates `nn.BatchNorm2d` after convolutional layers (`bias=False`) to stabilize internal covariate shift and accelerate convergence.
+2. **Plain CNN vs. Residual CNN (`PlainBlock` vs. `ResidualBlock`):**
+  - Constructs two matched convolutional architectures (`32 -> 64 -> 128` channels, Adaptive Average Pooling, Linear head) differing solely in residual skip connections with `1x1` projection shortcuts for downsampling stages.
+  - Trains both networks using `AdamW` and `CosineAnnealingLR`, plotting comparative training loss and test accuracy curves across epochs.
+3. **Transfer Learning with Pretrained Lightweight CNN (`MobileNetV3-Small`):**
+  - Loads ImageNet-1K pretrained `mobilenet_v3_small` (`MobileNet_V3_Small_Weights.DEFAULT`) and adapts the final classifier layer (`Linear(in_features -> 10)`) for CIFAR-10.
+  - **Frozen Feature Extraction:** Freezes all convolutional feature blocks (`model.features`) and trains only the classification head.
+  - **Partial Fine-Tuning:** Freezes early low-level feature extractors (blocks `0–8`) while unfreezing high-level inverted residual blocks (`9–12`) and the classifier head with a lower learning rate (`3e-4`), comparing trainable parameter counts and subset test accuracy.
+4. **Feature Map & Grad-CAM Explainability Visualizations:**
+  - **Intermediate Feature Map Visualization:** Extracts and plots the first 16 spatial activation channels from the Residual CNN stem layer to inspect low-level edge and texture detectors.
+  - **Grad-CAM Implementation (`GradCAM`):** Registers PyTorch forward and full backward hooks on the final convolutional block (`features[-1]`) of the partially fine-tuned `MobileNetV3-Small`, computes global-average-pooled gradient weights, applies ReLU and bilinear upsampling, and overlays class-discriminative localization heatmaps onto test images.
+
+## 4. Execution Instructions
+1. Clone or download this repository.
+2. Ensure `torch`, `torchvision`, `numpy`, and `matplotlib` are installed.
+3. Open `DEL_3.ipynb` in Jupyter Notebook or JupyterLab.
+4. Execute all cells sequentially to train and compare the Plain/Residual CNNs, run MobileNetV3-Small transfer learning experiments, and render feature maps and Grad-CAM heatmaps.
+
+## 5. Learning Objectives
+- Implement residual skip connections with projection shortcuts and understand their impact on gradient propagation compared to plain convolutional networks.
+- Apply data augmentation and batch normalization to improve generalization and training stability.
+- Contrast frozen feature extraction with partial layer unfreezing in pretrained lightweight vision backbones (`MobileNetV3-Small`).
+- Interpret convolutional network representations using intermediate feature maps and Grad-CAM visual explanations.
 
 ---
 
