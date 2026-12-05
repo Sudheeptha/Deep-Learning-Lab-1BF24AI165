@@ -7,7 +7,7 @@
 ---
 
 ## Repository Overview
-This repository contains my comprehensive Deep Learning Self-Learning Lab Programs (`Program_01.ipynb`, `DEL_2.ipynb`, `DEL_3.ipynb`, `DEL_4.ipynb`, and `DEL_5.ipynb`) developed as part of the Continuous Evaluation coursework. Implemented in Python using PyTorch, Torchvision, NumPy, Librosa, SciPy, Scikit-learn, and the Hugging Face ecosystem, these notebooks progress from foundational neural network optimization and regularization on grayscale clothing images to spatial convolution mechanics from scratch, Convolutional Neural Networks (CNNs), residual skip connections, transfer learning with pretrained lightweight architectures, visual model explainability via Grad-CAM, multi-kernel 1D CNN architectures with gated convolutions for NLP text classification, and Recurrent Neural Networks (RNNs) with Backpropagation Through Time (BPTT) built from scratch in NumPy for spoken digit audio classification.
+This repository contains my comprehensive Deep Learning Self-Learning Lab Programs (`Program_01.ipynb`, `DEL_2.ipynb`, `DEL_3.ipynb`, `DEL_4.ipynb`, `DEL_5.ipynb`, and `DEL_6.ipynb`) developed as part of the Continuous Evaluation coursework. Implemented in Python using PyTorch, Torchvision, NumPy, Librosa, SciPy, Scikit-learn, and the Hugging Face ecosystem, these notebooks progress from foundational neural network optimization and regularization on grayscale clothing images to spatial convolution mechanics from scratch, Convolutional Neural Networks (CNNs), residual skip connections, transfer learning with pretrained lightweight architectures, visual model explainability via Grad-CAM, multi-kernel 1D CNN architectures with gated convolutions for NLP text classification, Recurrent Neural Networks (RNNs) with Backpropagation Through Time (BPTT) built from scratch in NumPy, and comparative gated sequence modeling (`SimpleRNN`, `LSTM`, `GRU`) with gradient clipping and padding-masked stacked bidirectional architectures.
 
 ---
 
@@ -27,6 +27,7 @@ This repository contains my comprehensive Deep Learning Self-Learning Lab Progra
 - `DEL_3.ipynb` — Lab Program 3: Residual CNN, Data Augmentation, Transfer Learning (`MobileNetV3-Small`), Feature Maps & Grad-CAM
 - `DEL_4.ipynb` — Lab Program 4: Multi-Kernel 1D CNN vs. Mean-Pooled Baseline & Gated Convolution (GLU) Ablation on AG News
 - `DEL_5.ipynb` — Lab Program 5: NumPy Vanilla RNN, Backpropagation Through Time (BPTT), Numerical Gradient Verification, Hidden-State Evolution & Spoken Digit MFCC Classification
+- `DEL_6.ipynb` — Lab Program 6: `SimpleRNN` vs. `LSTM` vs. `GRU` Synthetic Memory Task, Vanishing/Exploding Gradients, Gradient Clipping & Masked Stacked Bidirectional Sentiment Classifier
 - `README.md` — Comprehensive documentation for all continuous evaluation programs
 - `.gitignore` — Excludes bulky datasets (`data/`) and Jupyter checkpoints
 
@@ -244,6 +245,49 @@ This program implements a **Many-to-One Vanilla Recurrent Neural Network (RNN)**
 - Validate custom backpropagation code using central finite-difference numerical gradient checking.
 - Transform raw variable-length speech waveforms into fixed-length standardized MFCC time-series tensors for sequence classification.
 - Interpret temporal memory dynamics by visualizing hidden-state activation trajectories across time steps.
+
+---
+
+# Deep Learning Lab – Program 6 (`DEL_6.ipynb`)
+
+## 1. Overview
+This program investigates gated recurrent architectures, gradient pathology mitigation, and sequence padding-masking in **PyTorch**. First, it benchmarks **SimpleRNN (`nn.RNN`)**, **LSTM (`nn.LSTM`)**, and **GRU (`nn.GRU`)** on a synthetic long-range memory recall task. Second, it empirically analyzes **vanishing gradients** across time steps and **exploding gradients** with and without global L2-norm **gradient clipping**. Finally, it extends a sequence sentiment classifier on **IMDb** to **stacked** and **bidirectional** recurrent architectures using packed sequences and explicit boolean padding masks, comparing test accuracy, macro F1-score, trainable parameter count, and wall-clock training time.
+
+## 2. Dataset Details
+- **Dataset 1 — Synthetic Long-Range Memory Benchmark:**
+  - `6,000` training and `1,500` test sequences of length `T = 40` over symbol vocabulary `{0..7}` plus end-of-sequence query token `8`, where the target class equals the initial symbol $x_0$ separated by `38` distractor steps.
+- **Dataset 2 — IMDb Movie Review Sentiment (`stanfordnlp/imdb`):**
+  - `12,000` training and `4,000` test binary-labeled reviews (`0`: Negative, `1`: Positive), tokenized into top `20,000` vocabulary terms (`<PAD>=0`, `<UNK>=1`) up to `MAX_REVIEW_LEN = 200`, dynamically padded per mini-batch via a custom `collate_fn`.
+- **Hardware Target:** Automatically detects and utilizes NVIDIA CUDA GPU (`cuda`) when available, falling back seamlessly to CPU.
+
+## 3. Detailed Experiments & Modules Covered
+1. **Synthetic Memory Benchmark (`SimpleRNN` vs. `LSTM` vs. `GRU`):**
+   - Evaluates single-layer `48`-unit recurrent models trained for `25` epochs (`Adam`, `lr=3e-3`) on retaining $x_0$ across a `40`-step distractor gap, contrasting `SimpleRNN` near-chance convergence (`~12.5%`) against constant error carousel / gated memory retention in `LSTM` and `GRU`.
+2. **Vanishing & Exploding Gradient Analysis + Gradient Clipping:**
+   - **Per-Timestep Gradient Flow:** Retains intermediate hidden-state gradients (`out.retain_grad()`) and plots normalized gradient magnitudes $\|\partial \mathcal{L} / \partial h_t\|_2 / \|\partial \mathcal{L} / \partial h_T\|_2$ on a log scale from $t = 40$ back to $t = 1$.
+   - **Gradient Explosion & Clipping:** Initializes recurrent weights with spectral radius $> 1$ (`weight_hh_l0 * 1.6`) under high-rate SGD (`lr=0.05`) to compare unclipped gradient spikes against `nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)`.
+3. **Padding-Masked Sentiment Classifier (`MaskedSentimentRNN`):**
+   - Uses `pack_padded_sequence(..., enforce_sorted=False)` and `pad_packed_sequence` so recurrent transitions skip `<PAD>` positions entirely.
+   - Applies explicit boolean padding masks (`mask = padded_ids != 0`) to compute masked mean pooling and masked max pooling over valid tokens only, verified numerically (`max logit diff < 1e-6`) by appending `50` extra `<PAD>` tokens.
+4. **Architecture Scaling Comparison (Performance, Parameters & Training Time):**
+   - Benchmarks four configurations over `4` epochs (`embed_dim=128`, `hidden_dim=128`):
+     - `1-Layer Uni-GRU (Masked)`
+     - `1-Layer Uni-LSTM (Masked)`
+     - `2-Layer Stacked BiGRU (Masked)`
+     - `2-Layer Stacked BiLSTM (Masked)`
+   - Compares Test Accuracy, Macro F1-Score, trainable parameter count, and total wall-clock training time in seconds.
+
+## 4. Execution Instructions
+1. Clone or download this repository.
+2. Install required dependencies: `pip install torch numpy matplotlib datasets scikit-learn`.
+3. Open `DEL_6.ipynb` in Jupyter Notebook or JupyterLab.
+4. Execute all cells sequentially to run the synthetic memory comparison, gradient flow/clipping diagnostics, and IMDb masked sentiment benchmarks.
+
+## 5. Learning Objectives
+- Contrast memory retention across `SimpleRNN`, `LSTM`, and `GRU` architectures on long-horizon sequence dependencies.
+- Diagnose vanishing and exploding gradient pathologies empirically and stabilize recurrent optimization with `clip_grad_norm_`.
+- Implement strict padding invariance in variable-length NLP pipelines using `pack_padded_sequence` and boolean masking.
+- Evaluate accuracy, parameter overhead, and runtime trade-offs when scaling from unidirectional single-layer RNNs to stacked bidirectional architectures.
 
 ---
 
