@@ -7,14 +7,14 @@
 ---
 
 ## Repository Overview
-This repository contains my comprehensive Deep Learning Self-Learning Lab Programs (`Program_01.ipynb`, `DEL_2.ipynb`, `DEL_3.ipynb`, and `DEL_4.ipynb`) developed as part of the Continuous Evaluation coursework. Implemented in Python using PyTorch, Torchvision, NumPy, Scikit-learn, and the Hugging Face ecosystem, these notebooks progress from foundational neural network optimization and regularization on grayscale clothing images to spatial convolution mechanics from scratch, Convolutional Neural Networks (CNNs), residual skip connections, transfer learning with pretrained lightweight architectures, visual model explainability via Grad-CAM, and multi-kernel 1D CNN architectures with gated convolutions for NLP text classification.
+This repository contains my comprehensive Deep Learning Self-Learning Lab Programs (`Program_01.ipynb`, `DEL_2.ipynb`, `DEL_3.ipynb`, `DEL_4.ipynb`, and `DEL_5.ipynb`) developed as part of the Continuous Evaluation coursework. Implemented in Python using PyTorch, Torchvision, NumPy, Librosa, SciPy, Scikit-learn, and the Hugging Face ecosystem, these notebooks progress from foundational neural network optimization and regularization on grayscale clothing images to spatial convolution mechanics from scratch, Convolutional Neural Networks (CNNs), residual skip connections, transfer learning with pretrained lightweight architectures, visual model explainability via Grad-CAM, multi-kernel 1D CNN architectures with gated convolutions for NLP text classification, and Recurrent Neural Networks (RNNs) with Backpropagation Through Time (BPTT) built from scratch in NumPy for spoken digit audio classification.
 
 ---
 
 ## Technologies & Libraries Used
 - **Programming Language:** Python 3
 - **Deep Learning Frameworks:** PyTorch (`torch`), Torchvision (`torchvision`)
-- **Scientific Computing & Metrics:** NumPy (`numpy`), Scikit-learn (`scikit-learn`)
+- **Scientific Computing & Audio Processing:** NumPy (`numpy`), SciPy (`scipy`), Librosa (`librosa`), Scikit-learn (`scikit-learn`)
 - **Open-Source AI Ecosystem:** Hugging Face (`datasets`, `huggingface_hub`)
 - **Data Manipulation & Visualization:** Pandas (`pandas`), Matplotlib (`matplotlib`)
 - **Development Environment:** Jupyter Notebook / JupyterLab
@@ -26,6 +26,7 @@ This repository contains my comprehensive Deep Learning Self-Learning Lab Progra
 - `DEL_2.ipynb` — Lab Program 2: Hugging Face Hub, NumPy Conv/Pool & CIFAR-10 CNN
 - `DEL_3.ipynb` — Lab Program 3: Residual CNN, Data Augmentation, Transfer Learning (`MobileNetV3-Small`), Feature Maps & Grad-CAM
 - `DEL_4.ipynb` — Lab Program 4: Multi-Kernel 1D CNN vs. Mean-Pooled Baseline & Gated Convolution (GLU) Ablation on AG News
+- `DEL_5.ipynb` — Lab Program 5: NumPy Vanilla RNN, Backpropagation Through Time (BPTT), Numerical Gradient Verification, Hidden-State Evolution & Spoken Digit MFCC Classification
 - `README.md` — Comprehensive documentation for all continuous evaluation programs
 - `.gitignore` — Excludes bulky datasets (`data/`) and Jupyter checkpoints
 
@@ -202,6 +203,47 @@ This program explores 1D Convolutional Neural Networks for Natural Language Proc
 - Formulate end-to-end NLP text preprocessing, vocabulary indexing, padding masking, and PyTorch `DataLoader` pipelines.
 - Contrast order-invariant mean-pooled word embeddings against multi-kernel 1D convolutions capable of detecting 3-, 4-, and 5-gram phrase patterns.
 - Design and implement Gated Linear Unit (GLU) 1D convolutions and rigorously isolate their contribution through controlled ablation experiments.
+
+---
+
+# Deep Learning Lab – Program 5 (`DEL_5.ipynb`)
+
+## 1. Overview
+This program implements a **Many-to-One Vanilla Recurrent Neural Network (RNN)** and **Backpropagation Through Time (BPTT)** completely from scratch using **NumPy**—without automatic differentiation frameworks. It verifies exact analytical gradient computation against central finite-difference numerical gradients, trains the sequential model on **Mel-Frequency Cepstral Coefficient (MFCC)** acoustic feature sequences to classify spoken digits (`0–9`), evaluates performance with a confusion matrix and classification report, and visualizes internal hidden-state dynamics across speech frames.
+
+## 2. Dataset Details
+- **Dataset:** Free Spoken Digit Dataset (FSDD)
+- **Description:** An open audio dataset of **3,000 WAV recordings** (`8 kHz` sampling rate) of spoken digits across **10 classes (`0` through `9`)** recorded by multiple speakers.
+- **Acoustic Feature Extraction (MFCC):** Extracts `13` MFCC coefficients per frame (`n_fft=256`, `hop_length=128`), pads/truncates sequences to `MAX_STEPS = 30` time steps (`shape: (30, 13)`), and applies training-split feature-wise z-score standardization.
+- **Data Split:** Stratified 80/20 split (`2,400` training sequences, `600` test sequences).
+
+## 3. Detailed Experiments & Modules Covered
+1. **Pure NumPy Vanilla RNN (`NumPyRNN`):**
+   - Initializes weight matrices (`W_xh`, `W_hh`, `W_hy`) using Xavier/Glorot scaling and bias vectors (`b_h`, `b_y`) with zeros.
+   - Implements sequential forward propagation across time steps $t = 1 \dots T$ via $h_t = \tanh(W_{xh} x_t + W_{hh} h_{t-1} + b_h)$ followed by numerically stable softmax classification $\hat{y} = \text{softmax}(W_{hy} h_T + b_y)$ and cross-entropy loss.
+2. **Backpropagation Through Time (BPTT) & Gradient Clipping:**
+   - Unrolls the computational graph backwards from $t = T - 1$ down to $0$, accumulating parameter gradients (`dW_xh`, `dW_hh`, `db_h`, `dW_hy`, `db_y`) through the $\tanh$ derivative $1 - h_t^2$.
+   - Applies global L2-norm gradient clipping (`clip_norm=5.0`) to prevent exploding gradients across recurrent time steps.
+3. **Numerical Gradient Verification (`verify_gradients`):**
+   - Perturbs every scalar entry of `W_xh`, `W_hh`, `b_h`, `W_hy`, and `b_y` by $\epsilon = 10^{-6}$ to compute central finite differences $\frac{L(\theta + \epsilon) - L(\theta - \epsilon)}{2\epsilon}$.
+   - Confirms analytical BPTT accuracy with relative errors below $10^{-7}$ across all parameter tensors.
+4. **Spoken Digit MFCC Training & Evaluation:**
+   - Trains a `64`-unit recurrent hidden layer for `35` epochs using mini-batch SGD (`batch_size=64`) with cosine learning-rate annealing (`INITIAL_LR=0.015`).
+   - Evaluates test accuracy, per-digit precision/recall/F1 (`classification_report`), and a 10x10 `ConfusionMatrixDisplay`.
+5. **Hidden-State Evolution Visualization:**
+   - Plots a 3-panel diagnostic figure for a test utterance showing the input `(13 x 30)` MFCC spectrogram, the full `(64 x 30)` hidden-state activation heatmap $h_t$, and individual unit activation trajectories alongside the normalized RMS hidden-state norm $\|h_t\|_2 / \sqrt{H}$ over time.
+
+## 4. Execution Instructions
+1. Clone or download this repository.
+2. Install required dependencies: `pip install numpy scipy librosa scikit-learn matplotlib`.
+3. Open `DEL_5.ipynb` in Jupyter Notebook or JupyterLab.
+4. Execute all cells sequentially to run the finite-difference gradient check, download/extract FSDD MFCC sequences, train the NumPy RNN, and render the diagnostic plots.
+
+## 5. Learning Objectives
+- Derive and implement forward propagation and Backpropagation Through Time (BPTT) from first principles in NumPy.
+- Validate custom backpropagation code using central finite-difference numerical gradient checking.
+- Transform raw variable-length speech waveforms into fixed-length standardized MFCC time-series tensors for sequence classification.
+- Interpret temporal memory dynamics by visualizing hidden-state activation trajectories across time steps.
 
 ---
 
